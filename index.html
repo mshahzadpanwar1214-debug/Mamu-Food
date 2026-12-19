@@ -1,1 +1,157 @@
 # Mamu-Food
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ماموں فوڈ اسٹیشن — ٹیبل آرڈر</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#fff8ee;--card:#fff;--ink:#2b1a12;--mute:#7a665a;--red:#c8321e;--line:#efdfcb;--ok:#1f7a45;--okbg:#e3f4ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Naskh Arabic',Tahoma,system-ui,sans-serif;font-size:17px;line-height:1.6;padding-bottom:110px}
+button,input{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+header{background:var(--red);color:#fff;padding:16px 16px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:22px}
+header p{margin:0;font-size:15px;opacity:.92}
+.wrap{max-width:640px;margin:0 auto;padding:0 12px}
+h2.cat{font-size:19px;margin:22px 4px 8px;color:var(--red)}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.row .nm{flex:1;font-weight:600}
+.row .pr{color:var(--mute);font-size:15px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--red);background:var(--card);color:var(--red);font-size:22px;line-height:1;padding:0}
+.qty button.plus{background:var(--red);color:#fff}
+.qty b{min-width:22px;text-align:center}
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.bar .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .tot{flex:1;font-weight:700}
+.btn{display:inline-block;background:var(--red);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;text-decoration:none;text-align:center}
+.btn:disabled{opacity:.45}
+.btn.ghost{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn.wa{background:#1fa855}
+.note,.fld{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;margin-top:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.done{background:var(--okbg);border-color:var(--ok);text-align:center}
+.done h3{margin:4px 0;color:var(--ok)}
+.mute{color:var(--mute);font-size:15px}
+.qrs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.qc{background:#fff;color:#000;border:2px solid #000;border-radius:14px;padding:14px;text-align:center;break-inside:avoid}
+.qc h3{margin:0 0 4px;font-size:26px}
+.qc .q{display:flex;justify-content:center;margin:8px 0}
+.qc small{display:block;font-size:14px}
+@media print{header,.noprint{display:none!important}body{background:#fff;padding:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>🍔 ماموں فوڈ اسٹیشن</h1><p id="sub"></p></div></header>
+<main class="wrap" id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+/* مینو — نام اور قیمتیں یہاں بدلی جا سکتی ہیں */
+const MENU=[
+ {c:'برگر',i:[['سادہ برگر',100],['انڈہ برگر',150],['چکن برگر',200],['چکن انڈہ برگر',250],['زنگر برگر',350]]},
+ {c:'شوارما',i:[['شوارما',100],['فرائی شوارما',150],['ونگز شوارما',170],['پراٹھا شوارما',200]]},
+ {c:'پراٹھا',i:[['سادہ پراٹھا',70],['آلو والا پراٹھا',150],['شامی پراٹھا',170],['آلو انڈہ پراٹھا',200],['شامی انڈہ پراٹھا',220],['چکن پراٹھا',250],['آلو چیز پراٹھا',250],['چکن انڈہ پراٹھا',300],['چکن چیز پراٹھا',350]]},
+ {c:'ونگز اور رول',i:[['ونگز ہاف ڈیل',250],['ونگز فل ڈیل',450],['کرسپی رول',350]]},
+ {c:'سنیکس',i:[['فنگر چپس (چھوٹی پلیٹ)',100],['فنگر چپس (بڑی پلیٹ)',200],['شامی کباب',50],['سموسہ پارسل (ایک)',50],['سموسہ پلیٹ (ایک)',60],['سموسہ فل پلیٹ',120],['فرائی آملیٹ',70]]},
+ {c:'مشروبات',i:[['چائے (عام)',60],['چائے (اسپیشل)',80],['کولڈ ڈرنک',100],['کولڈ ڈرنک (درمیانی)',150],['کولڈ ڈرنک (بڑی)',200]]},
+ {c:'ایکسٹرا',i:[['ایکسٹرا چیز',50],['ایکسٹرا رائتہ',50]]}
+];
+const SHOP='ماموں فوڈ اسٹیشن';
+const $=id=>document.getElementById(id);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in(attrs||{})){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]);}for(const x of kids.flat()){if(x==null)continue;e.append(x.nodeType?x:document.createTextNode(String(x)));}return e;}
+const rs=n=>'Rs '+n;
+const P=new URLSearchParams(location.search);
+let cart={},note='';
+
+function normNum(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='92'+d.slice(1); return d; }
+
+if(P.has('setup')) setupView();
+else if(P.get('t')&&P.get('wa')) orderView(+P.get('t'),normNum(P.get('wa')));
+else home();
+function home(){
+  $('sub').textContent='خوش آمدید';
+  const a=$('app'); a.replaceChildren();
+  document.querySelectorAll('.bar').forEach(b=>b.remove());
+  a.append(el('div',{class:'box'},el('p',{},'گاہک اس صفحے پر ٹیبل کے QR کوڈ سے آتے ہیں۔ یہ سیدھا کھولنے والا صفحہ ہے۔'),
+    el('button',{class:'btn',style:'width:100%;margin-top:8px',onclick:()=>orderView(1,'')},'👀 مینو کا نمونہ دیکھیں'),
+    el('button',{class:'btn ghost',style:'width:100%;margin-top:10px',onclick:()=>{a.replaceChildren();setupView();}},'🔳 QR کوڈ بنائیں (مالک)')));
+}
+
+/* ---------- گاہک کا آرڈر صفحہ ---------- */
+function orderView(t,wa){
+  $('sub').textContent='ٹیبل نمبر '+t;
+  const a=$('app'); a.replaceChildren();
+  const qtyEls={};
+  MENU.forEach((g,gi)=>{
+    a.append(el('h2',{class:'cat'},g.c));
+    g.i.forEach((it,ii)=>{
+      const k=gi+'|'+ii, q=el('b',{},0); qtyEls[k]=q;
+      a.append(el('div',{class:'row'},
+        el('div',{class:'nm'},it[0]), el('div',{class:'pr'},rs(it[1])),
+        el('div',{class:'qty'},
+          el('button',{'aria-label':'کم',onclick:()=>chg(k,-1)},'−'),q,
+          el('button',{class:'plus','aria-label':'زیادہ',onclick:()=>chg(k,1)},'+'))));
+    });
+  });
+  const nt=el('textarea',{class:'note',rows:'2',placeholder:'کوئی ہدایت؟ (مثلاً: مرچیں کم)'});
+  nt.addEventListener('input',()=>{note=nt.value}); a.append(nt);
+  const tot=el('div',{class:'tot'}), send=el('button',{class:'btn wa',onclick:()=>sendOrder(t,wa)},'آرڈر بھیجیں');
+  const bar=el('div',{class:'bar'},el('div',{class:'in'},tot,send)); document.body.append(bar);
+  function lines(){return Object.keys(cart).filter(k=>cart[k]>0).map(k=>{const[g,i]=k.split('|');const it=MENU[g].i[i];return{n:it[0],p:it[1],q:cart[k]}});}
+  function upd(){const L=lines(),s=L.reduce((x,l)=>x+l.p*l.q,0),c=L.reduce((x,l)=>x+l.q,0);tot.textContent=c?`${c} آئٹم — ${rs(s)}`:'ابھی کچھ نہیں چنا';send.disabled=!c;}
+  function chg(k,d){cart[k]=Math.max(0,(cart[k]||0)+d);qtyEls[k].textContent=cart[k];upd();}
+  upd(); window.__lines=lines; window.__bar=bar; window.__reset=()=>{cart={};note='';bar.remove();orderView(t,wa);window.scrollTo(0,0);};
+}
+
+function sendOrder(t,wa){
+  const L=window.__lines(); if(!L.length) return;
+  if(!wa){ $('app').prepend(el('div',{class:'box'},'یہ صرف نمونہ ہے۔ اصل ٹیبل کے QR سے آرڈر واٹس ایپ پر جائے گا۔')); window.scrollTo(0,0); return; }
+  const total=L.reduce((x,l)=>x+l.p*l.q,0);
+  let m=`🍽️ نیا آرڈر — ٹیبل ${t}\n\n`+L.map(l=>`• ${l.n} × ${l.q} = ${rs(l.p*l.q)}`).join('\n')+`\n\nکل: ${rs(total)}`;
+  if(note.trim()) m+=`\n📝 ہدایت: ${note.trim().slice(0,200)}`;
+  const url='https://wa.me/'+wa+'?text='+encodeURIComponent(m);
+  window.__bar.style.display='none';
+  const a=$('app'); a.replaceChildren();
+  a.append(el('div',{class:'box done'},el('h3',{},'واٹس ایپ کھل رہا ہے…'),
+      el('p',{},'واٹس ایپ میں "بھیجیں" کا بٹن دبا دیں تاکہ آرڈر ہمیں مل جائے۔'),
+      el('p',{},el('a',{class:'btn wa',href:url},'واٹس ایپ کھولیں'))),
+    el('button',{class:'btn ghost',style:'width:100%',onclick:()=>window.__reset()},'نیا آرڈر / واپس'));
+  window.scrollTo(0,0);
+  location.href=url;
+}
+
+/* ---------- مالک: QR بنانے کا صفحہ ---------- */
+function setupView(){
+  $('sub').textContent='QR کوڈ بنائیں (مالک کے لیے)';
+  let saved={}; try{saved=JSON.parse(localStorage.getItem('mfs')||'{}')}catch(e){}
+  const num=el('input',{class:'fld',type:'tel',inputmode:'tel',placeholder:'مثلاً 03001234567',value:saved.num||''});
+  const cnt=el('input',{class:'fld',type:'number',min:'1',max:'30',value:saved.cnt||4});
+  const out=el('div',{});
+  const warn=location.protocol==='file:'?el('div',{class:'box'},'⚠️ یہ صفحہ ابھی انٹرنیٹ پر نہیں لگا۔ پہلے اسے ہوسٹ کریں، پھر ہوسٹ والے لنک کے آخر میں ?setup لگا کر یہی صفحہ کھولیں، ورنہ QR کام نہیں کریں گے۔'):null;
+  function gen(){
+    const n=normNum(num.value), c=Math.min(30,Math.max(1,+cnt.value||4));
+    try{localStorage.setItem('mfs',JSON.stringify({num:num.value,cnt:c}));}catch(e){}
+    out.replaceChildren();
+    if(n.length<11){out.append(el('div',{class:'box'},'واٹس ایپ نمبر درست لکھیں۔'));return;}
+    const base=location.origin+location.pathname;
+    const grid=el('div',{class:'qrs'}); out.append(el('div',{class:'noprint'},el('button',{class:'btn',style:'width:100%',onclick:()=>window.print()},'🖨️ پرنٹ کریں')),el('p',{class:'mute noprint'},'ہر ٹیبل کا QR کاٹ کر اسی ٹیبل پر لگائیں۔ پہلے کوئی ایک QR اپنے فون سے اسکین کر کے ٹیسٹ آرڈر بھیج لیں۔'),grid);
+    for(let i=1;i<=c;i++){
+      const url=base+'?t='+i+'&wa='+n, q=el('div',{class:'q'});
+      grid.append(el('div',{class:'qc'},el('h3',{},'ٹیبل '+i),q,el('small',{},'اسکین کریں اور آرڈر دیں'),el('small',{},SHOP)));
+      try{ new QRCode(q,{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ q.textContent='QR لائبریری لوڈ نہیں ہوئی — انٹرنیٹ چیک کریں'; }
+    }
+  }
+  $('app').append(warn,el('div',{class:'box noprint'},
+    el('label',{},'آپ کا واٹس ایپ نمبر (جس پر آرڈر آئیں گے)'),num,
+    el('label',{style:'display:block;margin-top:12px'},'ٹیبلز کی تعداد'),cnt,
+    el('button',{class:'btn',style:'width:100%;margin-top:14px',onclick:gen},'QR کوڈ بنائیں')),out);
+  if(saved.num) gen();
+}
+</script>
+</body>
+</html>
