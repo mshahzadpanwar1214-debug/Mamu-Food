@@ -70,7 +70,7 @@ let cart={},note='';
 function normNum(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.startsWith('0')) d='92'+d.slice(1); return d; }
 
 if(P.has('setup')) setupView();
-else if(P.get('t')&&P.get('wa')) orderView(+P.get('t'),normNum(P.get('wa')));
+else if(P.get('t')&&P.get('wa')) orderView(P.get('t')==='p'?'p':+P.get('t'),normNum(P.get('wa')));
 else home();
 function home(){
   $('sub').textContent='خوش آمدید';
@@ -83,7 +83,8 @@ function home(){
 
 /* ---------- گاہک کا آرڈر صفحہ ---------- */
 function orderView(t,wa){
-  $('sub').textContent='ٹیبل نمبر '+t;
+  const parcel=t==='p';
+  $('sub').textContent=parcel?'پارسل آرڈر — خود لینے آئیں گے':'ٹیبل نمبر '+t;
   const a=$('app'); a.replaceChildren();
   const qtyEls={};
   MENU.forEach((g,gi)=>{
@@ -97,6 +98,11 @@ function orderView(t,wa){
           el('button',{class:'plus','aria-label':'زیادہ',onclick:()=>chg(k,1)},'+'))));
     });
   });
+  if(parcel){
+    const cname=el('input',{class:'fld',placeholder:'آپ کا نام'}), cphone=el('input',{class:'fld',type:'tel',inputmode:'tel',placeholder:'آپ کا فون نمبر'});
+    a.append(el('h2',{class:'cat'},'آپ کی معلومات'),cname,cphone);
+    window.__cust=()=>({name:cname.value.trim(),phone:cphone.value.trim()});
+  } else window.__cust=null;
   const nt=el('textarea',{class:'note',rows:'2',placeholder:'کوئی ہدایت؟ (مثلاً: مرچیں کم)'});
   nt.addEventListener('input',()=>{note=nt.value}); a.append(nt);
   const tot=el('div',{class:'tot'}), send=el('button',{class:'btn wa',onclick:()=>sendOrder(t,wa)},'آرڈر بھیجیں');
@@ -110,8 +116,10 @@ function orderView(t,wa){
 function sendOrder(t,wa){
   const L=window.__lines(); if(!L.length) return;
   if(!wa){ $('app').prepend(el('div',{class:'box'},'یہ صرف نمونہ ہے۔ اصل ٹیبل کے QR سے آرڈر واٹس ایپ پر جائے گا۔')); window.scrollTo(0,0); return; }
+  const cu=window.__cust?window.__cust():null;
+  if(cu&&(!cu.name||cu.phone.replace(/\D/g,'').length<10)){ document.querySelectorAll('.err').forEach(x=>x.remove()); $('app').prepend(el('div',{class:'box err'},'براہِ کرم اپنا نام اور فون نمبر لکھیں۔')); window.scrollTo(0,0); return; }
   const total=L.reduce((x,l)=>x+l.p*l.q,0);
-  let m=`🍽️ نیا آرڈر — ٹیبل ${t}\n\n`+L.map(l=>`• ${l.n} × ${l.q} = ${rs(l.p*l.q)}`).join('\n')+`\n\nکل: ${rs(total)}`;
+  let m=(cu?`🛍️ نیا پارسل آرڈر\n👤 نام: ${cu.name}\n📞 فون: ${cu.phone}\n\n`:`🍽️ نیا آرڈر — ٹیبل ${t}\n\n`)+L.map(l=>`• ${l.n} × ${l.q} = ${rs(l.p*l.q)}`).join('\n')+`\n\nکل: ${rs(total)}`;
   if(note.trim()) m+=`\n📝 ہدایت: ${note.trim().slice(0,200)}`;
   const url='https://wa.me/'+wa+'?text='+encodeURIComponent(m);
   window.__bar.style.display='none';
@@ -144,6 +152,10 @@ function setupView(){
       grid.append(el('div',{class:'qc'},el('h3',{},'ٹیبل '+i),q,el('small',{},'اسکین کریں اور آرڈر دیں'),el('small',{},SHOP)));
       try{ new QRCode(q,{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ q.textContent='QR لائبریری لوڈ نہیں ہوئی — انٹرنیٹ چیک کریں'; }
     }
+    const pu=base+'?t=p&wa='+n, pq=el('div',{class:'q'});
+    grid.append(el('div',{class:'qc'},el('h3',{},'پارسل آرڈر'),pq,el('small',{},'اسکین کریں اور پارسل آرڈر دیں'),el('small',{},SHOP)));
+    try{ new QRCode(pq,{text:pu,width:200,height:200,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ pq.textContent='QR لوڈ نہیں ہوا'; }
+    out.append(el('div',{class:'box noprint'},el('p',{class:'mute'},'پارسل آرڈر کا لنک (واٹس ایپ پر گاہکوں کو بھیجیں):'),el('p',{style:'direction:ltr;word-break:break-all;user-select:all'},pu)));
   }
   const form=el('div',{class:'box noprint'},
     el('label',{},'آپ کا واٹس ایپ نمبر (جس پر آرڈر آئیں گے)'),num,
