@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>مامو فوڈ اسٹیشن – گھر بیٹھے آرڈر</title>
-<meta name="claude:search" content="A mobile-friendly Urdu food ordering page for a 24-hour fast food shop. Pick burgers, wings, shawarma, parathas and samosas with plus and minus buttons, enter name and address, and send the order by WhatsApp. Dark warm colors, large buttons. Also called online menu or home delivery order form.">
+<title>مامو فوڈ اسٹیشن – پہلے آرڈر، پھر آ کر لے جائیں</title>
+<meta name="claude:search" content="A mobile-friendly Urdu food ordering page for a 24-hour fast food shop, for pickup only. Pick burgers, wings, shawarma, parathas and samosas with plus and minus buttons, enter name and phone, and send the order by WhatsApp. Dark warm colors, large buttons. Also called online menu or home delivery order form.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap">
 <style>
 :root{--bg:#fff8ef;--card:#fff;--ink:#2b1d12;--mute:#7a6757;--line:#ead9c4;--pri:#c2410c;--ok:#15803d}
@@ -31,7 +31,8 @@ h2{font-size:20px;margin:22px 0 8px;color:var(--pri)}
 </style>
 <div class="wrap">
 <h1>🍔 مامو فوڈ اسٹیشن</h1>
-<p class="sub">24 گھنٹے کھلا · گھر بیٹھے آرڈر کریں</p>
+<p class="sub">24 گھنٹے کھلا · آرڈر کریں، تیار ہو تو آ کر لے جائیں</p>
+<p class="note" style="color:var(--mute);font-size:15px;margin:0 0 10px">ڈیلیوری نہیں ہے۔ آرڈر دکان سے خود لینا ہوگا۔<br>📍 نورے والی پھاٹک، اٹک پمپ، ایئرپورٹ روڈ، رحیم یار خان</p>
 <div id="menu"></div>
 <p class="note" style="color:var(--mute);font-size:15px;margin-top:18px">📱 فون میں ایپ کی طرح رکھنے کے لیے: براؤزر کے مینو میں "Add to Home Screen" (ہوم اسکرین پر شامل کریں) دبائیں۔ پھر اگلی بار آئیکن سے سیدھا آرڈر کھل جائے گا۔</p>
 </div>
@@ -53,9 +54,9 @@ h2{font-size:20px;margin:22px 0 8px;color:var(--pri)}
 <div class="form">
 <label for="nm">آپ کا نام</label><input id="nm" type="text" autocomplete="off">
 <label for="ph">آپ کا فون نمبر</label><input id="ph" type="tel" inputmode="tel" autocomplete="off">
-<label for="ad">پورا پتہ</label><textarea id="ad"></textarea>
+<label for="ad">کتنی دیر میں لینے آئیں گے؟ (اختیاری)</label><input id="ad" type="text" autocomplete="off" placeholder="مثلاً 30 منٹ بعد">
 <label for="nt">کوئی خاص بات (اختیاری)</label><input id="nt" type="text" autocomplete="off">
-<p class="note">ڈیلیوری چارجز اور وقت دکان کی طرف سے واٹس ایپ پر بتائے جائیں گے۔</p>
+<p class="note">آرڈر تیار ہونے پر دکان واٹس ایپ پر بتا دے گی۔</p>
 </div>
 </div>
 <div id="bar"><div class="in"><div id="tot">آرڈر خالی ہے</div><div id="msg"></div>
@@ -92,16 +93,16 @@ function text(){
   const lines=[],tot=Object.keys(Q).filter(n=>Q[n]>0).map(n=>{const v=Q[n]*price[n];lines.push('• '+n+' × '+Q[n]+' = Rs '+fmt(v));return v}).reduce((a,b)=>a+b,0);
   if(!lines.length)return{txt:'',tot:0,n:0};
   const nm=$('nm').value.trim(),ph=$('ph').value.trim(),ad=$('ad').value.trim(),nt=$('nt').value.trim();
-  const txt=SHOPNAME+' — نیا آرڈر\n\n'+lines.join('\n')+'\n\nکل (ڈیلیوری کے بغیر): Rs '+fmt(tot)+'\n\nنام: '+nm+'\nفون: '+ph+'\nپتہ: '+ad+(nt?'\nخاص بات: '+nt:'');
+  const txt=SHOPNAME+' — نیا آرڈر (دکان سے لینے کے لیے)\n\n'+lines.join('\n')+'\n\nکل: Rs '+fmt(tot)+'\n\nنام: '+nm+'\nفون: '+ph+(ad?'\nلینے کا وقت: '+ad:'')+(nt?'\nخاص بات: '+nt:'');
   return{txt,tot,n:lines.length};
 }
 function upd(){
   const o=text(),go=$('go');
-  $('tot').textContent=o.n?o.n+' آئٹم — Rs '+fmt(o.tot)+' (ڈیلیوری الگ)':'آرڈر خالی ہے';
-  const ok=o.n&&$('nm').value.trim()&&$('ph').value.trim()&&$('ad').value.trim();
+  $('tot').textContent=o.n?o.n+' آئٹم — Rs '+fmt(o.tot)+' ':'آرڈر خالی ہے';
+  const ok=o.n&&$('nm').value.trim()&&$('ph').value.trim();
   go.classList.toggle('off',!ok);
   go.href=ok?'https://wa.me/'+SHOP+'?text='+encodeURIComponent(o.txt):'#';
-  $('msg').textContent=!o.n?'':ok?'':'بھیجنے کے لیے نام، فون اور پتہ لکھیں';
+  $('msg').textContent=!o.n?'':ok?'':'بھیجنے کے لیے نام اور فون لکھیں';
 }
 ['nm','ph','ad','nt'].forEach(i=>$(i).addEventListener('input',upd));
 $('go').addEventListener('click',e=>{if($('go').classList.contains('off'))e.preventDefault()});
