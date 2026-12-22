@@ -63,7 +63,7 @@ h2{font-size:20px;margin:22px 0 8px;color:var(--pri)}
 <a id="go" class="off" href="#" target="_blank" rel="noopener">واٹس ایپ پر آرڈر بھیجیں</a>
 <button id="cp" type="button">آرڈر کا متن کاپی کریں</button></div></div>
 <script>
-const SHOP='923033336481',SHOPNAME='مامو فوڈ اسٹیشن';
+const SHOP='923033364811',SHOPNAME='مامو فوڈ اسٹیشن';
 const M=[
 ['برگر',[['زنگر برگر',350],['چکن برگر',200],['چکن انڈہ برگر',250],['انڈہ برگر',150],['اسپیشل انڈہ برگر',200],['سادہ شامی برگر',100]]],
 ['ونگز',[['ہاٹ ونگز ہاف',250],['ہاٹ ونگز فل',450]]],
@@ -108,7 +108,7 @@ function upd(){
 $('go').addEventListener('click',e=>{if($('go').classList.contains('off'))e.preventDefault()});
 $('cp').onclick=async()=>{
   const o=text();if(!o.n){$('msg').textContent='پہلے آئٹم چنیں';return}
-  try{await navigator.clipboard.writeText(o.txt);$('msg').textContent='کاپی ہو گیا۔ دکان کے نمبر 0303336481 پر بھیج دیں'}catch(e){$('msg').textContent='کاپی نہیں ہو سکا۔ آرڈر خود لکھ کر 0303336481 پر بھیجیں'}
+  try{await navigator.clipboard.writeText(o.txt);$('msg').textContent='کاپی ہو گیا۔ دکان کے نمبر 03033364811 پر بھیج دیں'}catch(e){$('msg').textContent='کاپی نہیں ہو سکا۔ آرڈر خود لکھ کر 03033364811 پر بھیجیں'}
 };
 upd();
 </script>
